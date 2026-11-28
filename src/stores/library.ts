@@ -404,9 +404,33 @@ function addCollection(name: string): Collection | null {
     arts: ['generic'],
   }
   collections.value = [...collections.value, col]
-  nav.value = `col:${col.id}`
+  // No se cambia de vista: la colección nueva aparece en el aside y el usuario sigue donde estaba
   toast.push({ message: 'Colección creada:', highlight: clean })
   return col
+}
+
+/**
+ * Aplica de una vez un nuevo orden de colecciones y, opcionalmente, nuevos colores (por id).
+ * Se puede deshacer desde el aviso.
+ */
+function applyCollectionLayout(order: string[], colors: Record<string, string> | null) {
+  const prev = collections.value
+  const byId = new Map(prev.map((c) => [c.id, c]))
+  const next: Collection[] = []
+  for (const id of order) {
+    const c = byId.get(id)
+    if (c) next.push(colors?.[id] ? { ...c, color: colors[id] } : c)
+    byId.delete(id)
+  }
+  for (const c of byId.values()) next.push(c) // las que no vinieran en la lista se conservan al final
+  collections.value = next
+  toast.push({
+    message: 'Colecciones organizadas',
+    actionLabel: 'Deshacer',
+    onAction: () => {
+      collections.value = prev
+    },
+  })
 }
 
 /** Cambia el nombre y/o el color de una colección. Devuelve false si el nombre no es válido. */
@@ -522,6 +546,7 @@ export function useLibrary() {
     updateCollection,
     removeCollection,
     reorderCollection,
+    applyCollectionLayout,
     openLink,
   }
 }

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import SourceIcon from './SourceIcon.vue'
 import AnimatedNumber from './AnimatedNumber.vue'
 import { useLibrary } from '@/stores/library'
-import { openAdd, openCollectionEdit, openGithub, sidebarCollapsed as collapsed } from '@/stores/ui'
+import { openAdd, openCollectionEdit, openGithub, openOrganize, sidebarCollapsed as collapsed } from '@/stores/ui'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { isMac } from '@/lib/utils'
 import type { NavKey } from '@/types'
@@ -23,6 +23,9 @@ const ready = ref(false)
 const snapPill = ref(false) // la píldora reaparece directamente en su sitio, sin fundido ni viaje
 const settling = ref(false) // tras soltar: la fila activa se pinta sola hasta que termina de acomodarse
 let settleTimer: ReturnType<typeof setTimeout> | undefined
+// La píldora solo se oculta si la vista activa es una colección (esas filas se mueven y se pintan solas
+// mientras se arrastra). Si la activa es «Todos», «Favoritos»…, no se mueve y la píldora debe quedarse.
+const pillHidden = computed(() => (drag.active || settling.value) && nav.value.startsWith('col:'))
 let ro: ResizeObserver | undefined
 let raf = 0
 
@@ -81,8 +84,13 @@ async function startAdd() {
 }
 function commitAdd() {
   if (!adding.value) return
-  if (draft.value.trim()) addCollection(draft.value)
+  const col = draft.value.trim() ? addCollection(draft.value) : null
   adding.value = false
+  // Si la lista ya llena el aside, la colección nueva queda al final: se lleva a la vista suavemente
+  if (col) nextTick(() => navEl.value?.scrollTo({ top: navEl.value.scrollHeight, behavior: 'smooth' }))
+}
+function hideNow(el: Element) {
+  ;(el as HTMLElement).style.display = 'none'
 }
 function cancelAdd() {
   adding.value = false
@@ -428,7 +436,7 @@ watch(collapsed, (c) => {
                 : ready
                   ? 'transition-[transform,height,opacity] duration-500 ease-spring'
                   : '',
-            pill.visible && !drag.active && !settling ? 'opacity-100' : 'opacity-0',
+            pill.visible && !pillHidden ? 'opacity-100' : 'opacity-0',
           ]"
           :style="{ transform: `translateY(${pill.y}px)`, height: pill.h + 'px' }"
         />
@@ -485,16 +493,30 @@ watch(collapsed, (c) => {
           >
             Colecciones
           </span>
-          <button
-            type="button"
-            aria-label="Nueva colección"
-            class="focus-ring grid size-[22px] shrink-0 place-items-center rounded-md text-gray-400 transition-all duration-300 ease-spring hover:rotate-90 hover:bg-gray-100 hover:text-fg active:scale-90"
-            :class="collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'"
-            :tabindex="collapsed ? -1 : 0"
-            @click="startAdd"
-          >
-            <Icon name="plus" :size="15" :stroke="2" />
-          </button>
+          <div class="flex items-center gap-0.5">
+            <!-- Organizar: orden alfabético y colores de las colecciones -->
+            <button
+              type="button"
+              aria-label="Organizar colecciones"
+              title="Organizar colecciones"
+              class="focus-ring group grid size-[22px] shrink-0 place-items-center rounded-md text-gray-400 transition-[background-color,color,opacity,scale] duration-200 ease-out hover:bg-gray-100 hover:text-fg active:scale-90"
+              :class="collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'"
+              :tabindex="collapsed ? -1 : 0"
+              @click="openOrganize"
+            >
+              <Icon name="sliders" :size="16" :stroke="2" />
+            </button>
+            <button
+              type="button"
+              aria-label="Nueva colección"
+              class="focus-ring group grid size-[22px] shrink-0 place-items-center rounded-md text-gray-400 transition-[background-color,color,opacity,scale] duration-200 ease-out hover:bg-gray-100 hover:text-fg active:scale-90"
+              :class="collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'"
+              :tabindex="collapsed ? -1 : 0"
+              @click="startAdd"
+            >
+              <Icon name="plus" :size="16" :stroke="2" class="will-change-transform transition-transform duration-300 ease-spring group-hover:rotate-90" />
+            </button>
+          </div>
           <!-- Separador que reemplaza al título al minimizar -->
           <span
             class="pointer-events-none absolute inset-x-3 top-1/2 h-px bg-line transition-opacity duration-300"
@@ -550,7 +572,9 @@ watch(collapsed, (c) => {
           </li>
 
           <li v-if="!collapsed">
-            <Transition name="banner">
+            <!-- Al salir, el campo desaparece al instante (sale del flujo): si no, durante un momento
+                 conviven el campo y la colección nueva, sobra altura y aparece el scroll -->
+            <Transition name="banner" :duration="{ enter: 400, leave: 0 }" @before-leave="hideNow">
               <div v-if="adding" class="px-1 pt-1">
                 <input
                   ref="draftInput"

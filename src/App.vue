@@ -8,6 +8,7 @@ import LinkModal from '@/components/LinkModal.vue'
 import CollectionModal from '@/components/CollectionModal.vue'
 import GithubModal from '@/components/GithubModal.vue'
 import SettingsModal from '@/components/SettingsModal.vue'
+import OrganizeModal from '@/components/OrganizeModal.vue'
 import ToastHost from '@/components/ToastHost.vue'
 import ContextMenu from '@/components/ContextMenu.vue'
 import SelectionDock from '@/components/SelectionDock.vue'
@@ -19,6 +20,7 @@ import {
   modalOpen,
   openAdd,
   openGithub,
+  organizeModalOpen,
   settingsModalOpen,
   toggleSidebar,
 } from '@/stores/ui'
@@ -65,7 +67,7 @@ function onPaste(e: ClipboardEvent) {
   const target = e.target as HTMLElement | null
   const fromTrap = target === pasteTrap.value
   if (!fromTrap && isTyping(target)) return // pegando en un campo: comportamiento normal
-  if (modalOpen.value || collectionModalOpen.value || githubModalOpen.value || settingsModalOpen.value) return
+  if (modalOpen.value || collectionModalOpen.value || githubModalOpen.value || settingsModalOpen.value || organizeModalOpen.value) return
   if (fromTrap) releaseTrap()
   e.preventDefault()
   if (isPasting()) return // ya hay uno en curso: no se lee el portapapeles ni se lanza otro proceso
@@ -75,7 +77,7 @@ function onPaste(e: ClipboardEvent) {
 }
 
 function onKey(e: KeyboardEvent) {
-  const anyModal = modalOpen.value || collectionModalOpen.value || githubModalOpen.value || settingsModalOpen.value
+  const anyModal = modalOpen.value || collectionModalOpen.value || githubModalOpen.value || settingsModalOpen.value || organizeModalOpen.value
   const mod = isMac ? e.metaKey : e.ctrlKey
   if (mod && e.key.toLowerCase() === 'k') {
     e.preventDefault()
@@ -126,6 +128,7 @@ onBeforeUnmount(() => {
     <CollectionModal />
     <GithubModal />
     <SettingsModal />
+    <OrganizeModal />
     <SelectionDock />
     <ToastHost />
     <ContextMenu />

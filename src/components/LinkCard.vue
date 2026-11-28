@@ -221,12 +221,17 @@ function onContext(e: MouseEvent) {
     @contextmenu="onContext"
     @pointermove="onMove"
   >
-    <!-- Portada -->
-    <div class="relative overflow-hidden bg-surface transition-[filter] duration-500" :class="link.broken ? 'saturate-[.3]' : ''">
+    <!-- Portada. El filtro (saturate) va solo en la capa de la imagen: un `filter` en un ancestro de elementos con
+         backdrop-blur (la etiqueta de colección y el botón de favorito) hace que WebKitGTK pinte esa capa en (0,0) de la ventana. -->
+    <div class="relative overflow-hidden bg-surface">
       <div class="aspect-[2/1]" />
       <div class="transition-[height] duration-500 ease-out-expo" :class="coverPad" />
       <Transition name="fade-swap">
-        <div :key="coverKey" class="absolute inset-0 transition-transform duration-700 ease-out-expo group-hover:scale-[1.06]">
+        <div
+          :key="coverKey"
+          class="absolute inset-0 transition-[transform,filter] duration-700 ease-out-expo group-hover:scale-[1.06]"
+          :class="link.broken ? 'saturate-[.3]' : ''"
+        >
           <!-- Con el nombre oculto la portada es más alta que 2:1: la imagen se muestra entera y el resto se rellena con ella desenfocada -->
           <img
             v-if="showImg && noTitle"

@@ -86,3 +86,59 @@ export function rememberColors(...colors: string[]) {
     /* ignorar */
   }
 }
+
+/* ───────── Degradado y colores aleatorios (organizar colecciones) ───────── */
+
+interface Hsl {
+  h: number // 0–360
+  s: number // 0–1
+  l: number // 0–1
+}
+
+function hexToHsl(hex: string): Hsl {
+  const { h, s: sv, v } = hexToHsv(hex)
+  const l = v * (1 - sv / 2)
+  const s = l === 0 || l === 1 ? 0 : (v - l) / Math.min(l, 1 - l)
+  return { h, s, l }
+}
+
+function hslToHex({ h, s, l }: Hsl): string {
+  const v = l + s * Math.min(l, 1 - l)
+  return hsvToHex({ h, s: v === 0 ? 0 : 2 * (1 - l / v), v })
+}
+
+/**
+ * `n` tonos del mismo color, del más claro (primero) al más oscuro (último). Con un solo elemento
+ * se devuelve el color tal cual. Mantiene el tono y la saturación del color base.
+ */
+export function gradientShades(base: string, n: number, lightest = 0.7, darkest = 0.34): string[] {
+  const hex = normalizeHex(base) ?? '#6366f1'
+  if (n <= 0) return []
+  if (n === 1) return [hex]
+  const { h, s } = hexToHsl(hex)
+  const sat = s < 0.1 ? s : Math.min(0.95, Math.max(0.45, s))
+  return Array.from({ length: n }, (_, i) => hslToHex({ h, s: sat, l: lightest - (i / (n - 1)) * (lightest - darkest) }))
+}
+
+/** Generador pseudoaleatorio con semilla: el mismo valor da siempre la misma secuencia */
+function mulberry32(seed: number) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export const newSeed = () => Math.floor(Math.random() * 2 ** 31)
+
+/** `n` colores distintos entre sí: los tonos se reparten con el ángulo áureo, así nunca se parecen dos seguidos */
+export function randomColors(n: number, seed: number): string[] {
+  const rnd = mulberry32(seed)
+  const start = rnd() * 360
+  return Array.from({ length: Math.max(0, n) }, (_, i) =>
+    hslToHex({ h: (start + i * 137.508) % 360, s: 0.6 + rnd() * 0.18, l: 0.46 + rnd() * 0.1 }),
+  )
+}

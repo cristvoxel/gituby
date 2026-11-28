@@ -41,6 +41,15 @@ export function closeCollectionModal() {
   collectionModalOpen.value = false
 }
 
+/** Modal para organizar las colecciones (orden y colores) */
+export const organizeModalOpen = ref(false)
+export function openOrganize() {
+  organizeModalOpen.value = true
+}
+export function closeOrganize() {
+  organizeModalOpen.value = false
+}
+
 /** Modal de configuración de la app */
 export const settingsModalOpen = ref(false)
 export function openSettings() {
@@ -73,3 +82,6 @@ export function toggleSidebar() {
     /* ignorar */
   }
 }
+
+/* Estado a nivel de módulo: si este archivo cambia en desarrollo, se recarga la ventana entera para no quedarse con dos copias del estado (unas tarjetas leerían una y otras otra). */
+if (import.meta.hot) import.meta.hot.accept(() => window.location.reload())
