@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permisos mínimos de Gituby: abrir enlaces y leer metadatos de una URL",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://*" },
+        { "url": "https://*/*" },
+        { "url": "http://*" },
+        { "url": "http://*/*" }
+      ]
+    }
+  ]
+}
