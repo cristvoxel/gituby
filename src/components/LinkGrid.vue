@@ -72,7 +72,7 @@ const state = computed<'empty' | 'none' | 'list'>(() => {
       tag="div"
       :class="[
         'relative',
-        view === 'grid' ? 'grid grid-cols-1 gap-4 min-[700px]:grid-cols-2 min-[1060px]:grid-cols-3 min-[1260px]:grid-cols-4' : 'flex flex-col gap-2.5',
+        view === 'grid' ? 'grid grid-cols-1 gap-4 min-[700px]:grid-cols-2 min-[1060px]:grid-cols-3 min-[1260px]:grid-cols-4 min-[1700px]:grid-cols-5' : 'flex flex-col gap-2.5',
       ]"
       @before-leave="onBeforeLeave"
     >
