@@ -437,6 +437,16 @@ function removeCollection(id: string) {
   })
 }
 
+/** Mueve una colección a la posición `to` (índice final dentro de la lista ya sin ella). */
+function reorderCollection(id: string, to: number) {
+  const list = [...collections.value]
+  const from = list.findIndex((c) => c.id === id)
+  if (from < 0) return
+  const [item] = list.splice(from, 1)
+  list.splice(Math.max(0, Math.min(to, list.length)), 0, item)
+  collections.value = list
+}
+
 async function openLink(link: LinkItem) {
   const ok = await openExternal(link.url)
   if (ok) {
@@ -490,6 +500,10 @@ export function useLibrary() {
     addCollection,
     updateCollection,
     removeCollection,
+    reorderCollection,
     openLink,
   }
 }
+
+/* Estado a nivel de módulo: si este archivo cambia en desarrollo, se recarga la ventana entera para no quedarse con dos copias del estado (unas tarjetas leerían una y otras otra). */
+if (import.meta.hot) import.meta.hot.accept(() => window.location.reload())

@@ -530,3 +530,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Mientras se arrastra una colección en el aside: mano cerrada en todas partes y sin selección de texto */
+.col-dragging,
+.col-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
