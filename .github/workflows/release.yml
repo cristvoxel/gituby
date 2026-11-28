@@ -1,17 +1,64 @@
 name: Release
 
-# Se ejecuta al subir una etiqueta como v1.0.0
+# Se ejecuta al subir una etiqueta como v1.1.0
 on:
   push:
     tags:
       - 'v*'
 
 permissions:
-  contents: write # necesario para crear el release y adjuntar el instalador
+  contents: write # necesario para crear el release y adjuntar los instaladores
 
 jobs:
-  release-linux:
-    runs-on: ubuntu-22.04
+  # Crea el release una sola vez; así los trabajos en paralelo solo le añaden archivos
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Crear el release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" \
+            --repo "$REPO" \
+            --title "Gituby $TAG" \
+            --notes "## Descargas
+
+          | Sistema | Archivo | Cómo usarlo |
+          |---|---|---|
+          | Linux (instalador) | \`Gituby_*_amd64.deb\` | \`sudo apt install ./Gituby_*_amd64.deb\` |
+          | Linux (portable) | \`Gituby_*_amd64.AppImage\` | \`chmod +x\` y ejecútalo, sin instalar |
+          | Windows (instalador) | \`Gituby_*_x64-setup.exe\` | Doble clic y sigue el asistente |
+          | Windows (portable) | \`Gituby_*_x64_portable.zip\` | Descomprime y ejecuta \`Gituby.exe\` |
+          | macOS (Apple Silicon: M1, M2, M3…) | \`Gituby_*_aarch64.dmg\` | Abre el .dmg y arrastra Gituby a Aplicaciones |
+          | macOS (Intel) | \`Gituby_*_x64.dmg\` | Abre el .dmg y arrastra Gituby a Aplicaciones |
+
+          > Las compilaciones de Windows y macOS no están firmadas. Windows puede mostrar SmartScreen (Más información → Ejecutar de todas formas) y en macOS debes abrir la app con clic derecho → Abrir la primera vez."
+
+  build:
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-22.04
+            args: --bundles deb,appimage
+          - name: Windows
+            os: windows-latest
+            args: --bundles nsis
+          - name: macOS (Apple Silicon)
+            os: macos-latest
+            args: --target aarch64-apple-darwin --bundles dmg
+            rust-targets: aarch64-apple-darwin
+          - name: macOS (Intel)
+            os: macos-latest
+            args: --target x86_64-apple-darwin --bundles dmg
+            rust-targets: x86_64-apple-darwin
+
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -21,12 +68,15 @@ jobs:
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
 
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
       - name: Dependencias de Tauri (Linux)
+        if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -36,10 +86,25 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPIMAGE_EXTRACT_AND_RUN: 1 # el AppImage se empaqueta sin necesitar FUSE en el runner
         with:
           tagName: ${{ github.ref_name }}
           releaseName: 'Gituby ${{ github.ref_name }}'
-          releaseBody: 'Instalador para Linux (.deb). Instálalo con: sudo apt install ./Gituby_*_amd64.deb'
           releaseDraft: false
           prerelease: false
-          args: --bundles deb
+          args: ${{ matrix.args }}
+
+      # Windows portable: el ejecutable suelto en un zip (sin instalador ni registro)
+      - name: Portable de Windows
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $v = $tag.TrimStart('v')
+          New-Item -ItemType Directory -Force -Path portable/Gituby | Out-Null
+          Copy-Item src-tauri/target/release/gituby.exe portable/Gituby/Gituby.exe
+          $zip = "Gituby_${v}_x64_portable.zip"
+          Compress-Archive -Path portable/Gituby -DestinationPath $zip -Force
+          gh release upload $tag $zip --clobber
