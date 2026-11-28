@@ -12,11 +12,14 @@ import { useContextMenu } from '@/composables/useContextMenu'
 import { copyText } from '@/composables/openLink'
 import { useToast } from '@/composables/useToast'
 import { openEdit } from '@/stores/ui'
+import { useSync } from '@/composables/useSync'
 
 /** Misma información que la card, en una fila compacta (vista de lista) */
 const props = defineProps<{ link: LinkItem; index?: number }>()
 
 const lib = useLibrary()
+const sync = useSync()
+const checking = computed(() => sync.checking.value.has(props.link.id))
 const menu = useContextMenu()
 const toast = useToast()
 
@@ -97,6 +100,10 @@ function onContext(e: MouseEvent) {
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2.5">
         <h3 class="truncate text-[16px] font-semibold tracking-tight">{{ link.title }}</h3>
+        <span v-if="link.broken" class="flex shrink-0 items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+          <Icon name="unlink" :size="12" :stroke="2.4" />
+          Desincronizado
+        </span>
         <span v-if="!lib.cardPrefs.value.hideCollection" class="flex shrink-0 items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-gray-600">
           <span class="size-1.5 rounded-full" :style="{ background: collection?.color ?? UNSORTED_COLOR }" />
           {{ collection?.badge ?? 'Sin clasificar' }}
@@ -124,5 +131,20 @@ function onContext(e: MouseEvent) {
     >
       <Icon name="arrow-up-right" :size="16" :stroke="2.1" />
     </span>
+
+    <!-- Sincronizando: velo del tamaño de la fila con efecto blur -->
+    <Transition name="fade">
+      <div
+        v-if="checking"
+        class="absolute inset-0 z-20 flex items-center justify-center gap-3 rounded-2xl bg-card/55 backdrop-blur-md"
+        role="status"
+        aria-label="Comprobando repositorio"
+      >
+        <span class="grid size-9 place-items-center rounded-full bg-card text-indigo-600 shadow-pop">
+          <Icon name="refresh" :size="18" :stroke="2" class="animate-spin-fast" />
+        </span>
+        <span class="text-xs font-medium text-gray-600">Comprobando…</span>
+      </div>
+    </Transition>
   </article>
 </template>

@@ -103,15 +103,17 @@ const counts = computed(() => {
   const byCollection: Record<string, number> = {}
   let favorites = 0
   let unsorted = 0
+  let broken = 0
   for (const l of links.value) {
     if (l.favorite) favorites++
+    if (l.broken) broken++
     if (l.collectionId && collectionMap.value.has(l.collectionId)) {
       byCollection[l.collectionId] = (byCollection[l.collectionId] ?? 0) + 1
     } else {
       unsorted++
     }
   }
-  return { all: links.value.length, favorites, unsorted, byCollection }
+  return { all: links.value.length, favorites, unsorted, broken, byCollection }
 })
 
 /** Enlaces de la vista seleccionada en el aside (antes de buscar/filtrar) */
@@ -120,6 +122,7 @@ const scoped = computed(() =>
     const n = nav.value
     if (n === 'favorites') return l.favorite
     if (n === 'unsorted') return !l.collectionId || !collectionMap.value.has(l.collectionId)
+    if (n === 'broken') return !!l.broken
     if (n.startsWith('col:')) return l.collectionId === n.slice(4)
     return true
   }),
@@ -184,6 +187,7 @@ const heading = computed(() => {
   const n = nav.value
   if (n === 'favorites') return 'Favoritos'
   if (n === 'unsorted') return 'Sin clasificar'
+  if (n === 'broken') return 'Desincronizados'
   if (n.startsWith('col:')) return collectionById(n.slice(4))?.name ?? 'Colección'
   return 'Todos los repositorios'
 })
@@ -300,6 +304,11 @@ function updateLink(id: string, draft: LinkDraft) {
   if (idx === -1) return
   const prev = links.value[idx]
   const next: LinkItem = { ...prev, ...draft, id, tags: [...draft.tags], createdAt: prev.createdAt }
+  // Si cambió la dirección, el resultado de la última comprobación ya no vale
+  if (urlKey(prev.url) !== urlKey(next.url)) {
+    delete next.broken
+    delete next.checkedAt
+  }
   links.value = links.value.map((l, i) => (i === idx ? next : l))
   flash(id)
   toast.push({
@@ -308,6 +317,17 @@ function updateLink(id: string, draft: LinkDraft) {
     onAction: () => {
       links.value = links.value.map((l) => (l.id === id ? prev : l))
     },
+  })
+}
+
+/** Guarda el resultado de comprobar un enlace: roto (404) o en orden. */
+function applyCheck(id: string, broken: boolean) {
+  links.value = links.value.map((l) => {
+    if (l.id !== id) return l
+    const next: LinkItem = { ...l, checkedAt: Date.now() }
+    if (broken) next.broken = true
+    else delete next.broken
+    return next
   })
 }
 
@@ -493,6 +513,7 @@ export function useLibrary() {
     discardLinks,
     revealLink,
     updateLink,
+    applyCheck,
     toggleFavorite,
     setFavorite,
     moveLinks,

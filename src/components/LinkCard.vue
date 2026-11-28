@@ -11,6 +11,7 @@ import { useContextMenu } from '@/composables/useContextMenu'
 import { copyText } from '@/composables/openLink'
 import { useToast } from '@/composables/useToast'
 import { openEdit } from '@/stores/ui'
+import { useSync } from '@/composables/useSync'
 
 /**
  * Card de un enlace guardado. Al hacer clic se abre la dirección en el navegador.
@@ -20,6 +21,9 @@ const props = defineProps<{ link: LinkItem; index?: number; preview?: boolean }>
 const emit = defineEmits<{ favorite: [] }>()
 
 const lib = useLibrary()
+const sync = useSync()
+/* Durante la sincronización la card se cubre con un velo borroso y un icono girando */
+const checking = computed(() => !props.preview && sync.checking.value.has(props.link.id))
 const menu = useContextMenu()
 const toast = useToast()
 
@@ -218,7 +222,7 @@ function onContext(e: MouseEvent) {
     @pointermove="onMove"
   >
     <!-- Portada -->
-    <div class="relative overflow-hidden bg-surface">
+    <div class="relative overflow-hidden bg-surface transition-[filter] duration-500" :class="link.broken ? 'saturate-[.3]' : ''">
       <div class="aspect-[2/1]" />
       <div class="transition-[height] duration-500 ease-out-expo" :class="coverPad" />
       <Transition name="fade-swap">
@@ -269,6 +273,16 @@ function onContext(e: MouseEvent) {
       <div class="absolute right-2.5 top-2.5">
         <FavoriteButton :active="link.favorite" @toggle="onFavorite" />
       </div>
+
+      <!-- Desincronizado: el enlace ya no existe -->
+      <span
+        v-if="link.broken"
+        class="absolute bottom-2.5 flex items-center gap-1 rounded-full bg-amber-500 px-2 py-1 text-[11px] font-semibold text-white shadow-[0_2px_6px_rgb(0_0_0/0.2)] transition-all duration-300"
+        :class="selectionMode ? 'left-9' : 'left-2.5'"
+      >
+        <Icon name="unlink" :size="12" :stroke="2.4" />
+        Desincronizado
+      </span>
 
       <!-- Indicador de selección -->
       <Transition name="fade">
@@ -328,5 +342,22 @@ function onContext(e: MouseEvent) {
         />
       </div>
     </div>
+
+    <!-- Sincronizando: velo del tamaño de la card con efecto blur -->
+    <Transition name="fade">
+      <div
+        v-if="checking"
+        class="absolute inset-0 z-20 grid place-items-center bg-card/55 backdrop-blur-md"
+        role="status"
+        aria-label="Comprobando repositorio"
+      >
+        <div class="flex flex-col items-center gap-2.5">
+          <span class="grid size-12 place-items-center rounded-full bg-card text-indigo-600 shadow-pop">
+            <Icon name="refresh" :size="22" :stroke="2" class="animate-spin-fast" />
+          </span>
+          <span class="text-xs font-medium text-gray-600">Comprobando…</span>
+        </div>
+      </div>
+    </Transition>
   </article>
 </template>

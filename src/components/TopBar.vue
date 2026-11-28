@@ -5,11 +5,13 @@ import { useLibrary } from '@/stores/library'
 import { openSettings, searchFocusTick, sidebarCollapsed, toggleSidebar } from '@/stores/ui'
 import { isMac } from '@/lib/utils'
 import { useTheme } from '@/composables/useTheme'
+import { useSync } from '@/composables/useSync'
 
 defineProps<{ elevated?: boolean }>()
 
 const { search, view } = useLibrary()
 const { theme, toggle: toggleTheme } = useTheme()
+const { syncing, toggle: toggleSync } = useSync()
 const input = ref<HTMLInputElement | null>(null)
 const focused = ref(false)
 
@@ -152,6 +154,24 @@ function onEsc() {
           <Icon name="list" :size="16" />
         </button>
       </div>
+
+      <!-- Sincronizar: comprueba que cada enlace siga existiendo (clic otra vez para cancelar) -->
+      <button
+        type="button"
+        :aria-label="syncing ? 'Cancelar sincronización' : 'Sincronizar repositorios'"
+        :aria-busy="syncing"
+        :title="syncing ? 'Cancelar sincronización' : 'Sincronizar: comprobar que los enlaces sigan existiendo'"
+        class="focus-ring group grid size-10 place-items-center rounded-xl border bg-card transition-all duration-300 ease-out-expo hover:text-fg active:scale-90"
+        :class="syncing ? 'border-indigo-300 text-indigo-600' : 'border-line text-gray-600 hover:border-gray-300'"
+        @click="toggleSync"
+      >
+        <Icon
+          name="refresh"
+          :size="18"
+          class="will-change-transform"
+          :class="syncing ? 'animate-spin-fast' : 'group-hover:animate-half-spin'"
+        />
+      </button>
 
       <!-- Configuración -->
       <button

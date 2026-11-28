@@ -101,9 +101,13 @@ const top: { key: NavKey; label: string; icon: string }[] = [
   { key: 'all', label: 'Todos', icon: 'layers' },
   { key: 'favorites', label: 'Favoritos', icon: 'star' },
   { key: 'unsorted', label: 'Sin clasificar', icon: 'inbox' },
+  { key: 'broken', label: 'Desincronizados', icon: 'unlink' },
 ]
 function topCount(key: NavKey) {
-  return key === 'all' ? counts.value.all : key === 'favorites' ? counts.value.favorites : counts.value.unsorted
+  if (key === 'all') return counts.value.all
+  if (key === 'favorites') return counts.value.favorites
+  if (key === 'broken') return counts.value.broken
+  return counts.value.unsorted
 }
 
 
@@ -345,14 +349,10 @@ watch(collapsed, (c) => {
     <!-- Marca -->
     <div class="flex items-center">
       <div class="size-10 shrink-0 overflow-hidden rounded-xl transition-transform duration-500 ease-spring hover:rotate-[-8deg] hover:scale-110">
-        <img
-            :src="appIcon"
-            alt="Gituby"
-            class="size-full object-contain"
-          />
+        <img :src="appIcon" alt="Gituby" class="size-full object-contain" />
       </div>
       <span
-        class="overflow-hidden whitespace-nowrap text-[19px] font-semibold tracking-tight transition-opacity duration-300 ml-2 mt-1"
+        class="ml-2 mt-1 overflow-hidden whitespace-nowrap text-[19px] font-semibold tracking-tight transition-opacity duration-300"
         :class="collapsed ? 'opacity-0' : 'opacity-100 delay-150'"
       >
         Gituby
@@ -460,7 +460,9 @@ watch(collapsed, (c) => {
                 class="grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full px-1.5 text-xs transition-[opacity,background-color,color] duration-300"
                 :class="[
                   collapsed ? 'opacity-0' : 'opacity-100',
-                  item.key === 'unsorted' && counts.unsorted > 0 ? 'bg-indigo-600 font-semibold text-white' : 'text-gray-400',
+                  item.key === 'unsorted' && counts.unsorted > 0 ? 'bg-indigo-600 font-semibold text-white' : '',
+                  item.key === 'broken' && counts.broken > 0 ? 'bg-amber-500 font-semibold text-white' : '',
+                  !(item.key === 'unsorted' && counts.unsorted > 0) && !(item.key === 'broken' && counts.broken > 0) ? 'text-gray-400' : '',
                 ]"
               >
                 <AnimatedNumber :value="topCount(item.key)" />
@@ -468,9 +470,9 @@ watch(collapsed, (c) => {
 
               <!-- Con el aside minimizado, “Sin clasificar” avisa con un punto -->
               <span
-                v-if="item.key === 'unsorted' && counts.unsorted > 0"
-                class="absolute right-2 top-2 size-2 rounded-full bg-indigo-600 ring-2 ring-side transition-all duration-300 ease-spring"
-                :class="collapsed ? 'scale-100 opacity-100' : 'scale-0 opacity-0'"
+                v-if="(item.key === 'unsorted' && counts.unsorted > 0) || (item.key === 'broken' && counts.broken > 0)"
+                class="absolute right-2 top-2 size-2 rounded-full ring-2 ring-side transition-all duration-300 ease-spring"
+                :class="[collapsed ? 'scale-100 opacity-100' : 'scale-0 opacity-0', item.key === 'broken' ? 'bg-amber-500' : 'bg-indigo-600']"
               />
             </button>
           </li>

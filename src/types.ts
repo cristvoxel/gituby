@@ -40,6 +40,10 @@ export interface LinkItem {
   favorite: boolean
   createdAt: number
   openedAt?: number
+  /** true si la última sincronización no encontró el enlace (404/410): va a «Desincronizados» */
+  broken?: boolean
+  /** Cuándo se comprobó por última vez (ms epoch) */
+  checkedAt?: number
 }
 
 export type LinkDraft = Omit<LinkItem, 'createdAt' | 'openedAt' | 'id'> & { id?: string }
@@ -47,7 +51,7 @@ export type LinkDraft = Omit<LinkItem, 'createdAt' | 'openedAt' | 'id'> & { id?:
 export type SortKey = 'recent' | 'oldest' | 'az' | 'za' | 'opened'
 export type ViewMode = 'grid' | 'list'
 export type DateRange = 'any' | '7d' | '30d'
-export type NavKey = 'all' | 'favorites' | 'unsorted' | `col:${string}`
+export type NavKey = 'all' | 'favorites' | 'unsorted' | 'broken' | `col:${string}`
 
 /** Preferencias visuales de las cards (solo afectan a cómo se muestran, nunca a los datos ni a los filtros) */
 export interface CardPrefs {

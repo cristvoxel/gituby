@@ -7,7 +7,7 @@ import EmptyState from './EmptyState.vue'
 import { useLibrary } from '@/stores/library'
 import { pendingCards } from '@/stores/pending'
 
-const { links, visible, view, hasQuery, resetFilters } = useLibrary()
+const { links, visible, view, hasQuery, resetFilters, nav } = useLibrary()
 
 /**
  * Al salir, la card se saca del flujo del grid (position:absolute con su tamaño y
@@ -49,6 +49,13 @@ const state = computed<'empty' | 'none' | 'list'>(() => {
       action-label="Limpiar filtros"
       action-icon="reset"
       @action="resetFilters"
+    />
+
+    <EmptyState
+      v-else-if="state === 'none' && nav === 'broken'"
+      key="none-broken"
+      title="Todo está sincronizado"
+      text="Ningún repositorio guardado ha dejado de existir. Pulsa el botón de sincronizar de la barra superior para volver a comprobarlo."
     />
 
     <EmptyState

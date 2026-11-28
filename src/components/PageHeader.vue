@@ -29,6 +29,7 @@ const scopeTotal = computed(() => {
   const n = nav.value
   if (n === 'favorites') return counts.value.favorites
   if (n === 'unsorted') return counts.value.unsorted
+  if (n === 'broken') return counts.value.broken
   if (n.startsWith('col:')) return counts.value.byCollection[n.slice(4)] ?? 0
   return counts.value.all
 })

@@ -99,6 +99,8 @@ function readLink(raw: unknown): LinkItem | null {
   if (typeof raw.customImage === 'string' && raw.customImage.startsWith('data:image/')) item.customImage = raw.customImage
   if (ARTS.includes(raw.art as ArtKind)) item.art = raw.art as ArtKind
   if (typeof raw.openedAt === 'number' && Number.isFinite(raw.openedAt)) item.openedAt = raw.openedAt
+  if (raw.broken === true) item.broken = true
+  if (typeof raw.checkedAt === 'number' && Number.isFinite(raw.checkedAt)) item.checkedAt = raw.checkedAt
   // Sin imagen, el modo «repo»/«custom» no tiene sentido
   if (item.coverMode === 'repo' && !item.repoImage) item.coverMode = 'auto'
   if (item.coverMode === 'custom' && !item.customImage) item.coverMode = 'auto'
