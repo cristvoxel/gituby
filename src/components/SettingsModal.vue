@@ -7,7 +7,7 @@ import { useLibrary } from '@/stores/library'
 import { closeSettings, settingsModalOpen } from '@/stores/ui'
 import { exportBackup, importBackupFile } from '@/composables/useBackup'
 import { saving } from '@/composables/useSaveRepos'
-import { isMac, plural } from '@/lib/utils'
+import { isMac, isTauri, plural } from '@/lib/utils'
 import type { LinkItem } from '@/types'
 
 const lib = useLibrary()
@@ -16,7 +16,7 @@ const lib = useLibrary()
 type Tab = 'data' | 'cards' | 'keys'
 const TABS: { key: Tab; label: string; hint: string; icon: string }[] = [
   { key: 'data', label: 'Datos', hint: 'Copia de seguridad', icon: 'database' },
-  { key: 'cards', label: 'Tarjetas', hint: 'Qué se muestra', icon: 'layers' },
+  { key: 'cards', label: 'Apariencia', hint: 'Qué se muestra', icon: 'layers' },
   { key: 'keys', label: 'Atajos', hint: 'Teclado', icon: 'command' },
 ]
 const tab = ref<Tab>('data')
@@ -154,6 +154,16 @@ function onKey(e: KeyboardEvent) {
   e.preventDefault()
   closeSettings()
 }
+/* Versión instalada, al pie del menú */
+const appVersion = ref('')
+onMounted(async () => {
+  if (!isTauri()) return
+  try {
+    appVersion.value = (await (await import('@tauri-apps/api/app')).getVersion()) || ''
+  } catch {
+    /* sin versión: simplemente no se muestra */
+  }
+})
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
@@ -209,6 +219,8 @@ onBeforeUnmount(() => {
                 </span>
               </button>
             </div>
+
+            <p v-if="appVersion" class="mt-auto px-3 pt-4 text-[12px] font-medium text-gray-400/80">Gituby v{{ appVersion }}</p>
           </nav>
 
           <!-- Contenido -->
