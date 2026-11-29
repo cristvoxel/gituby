@@ -47,7 +47,7 @@ jobs:
             args: --bundles deb,appimage
           - name: Windows
             os: windows-latest
-            args: --bundles nsis
+            args: --bundles nsis,msi
           - name: macOS (Apple Silicon)
             os: macos-latest
             args: --target aarch64-apple-darwin --bundles dmg
