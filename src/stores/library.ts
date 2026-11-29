@@ -12,7 +12,7 @@ import type {
 import { COLLECTION_COLORS, LEGACY_DEMO_COLLECTION_IDS, LEGACY_DEMO_LINK_PREFIX } from '@/lib/seed'
 import { debounce, normalizeText, plural, uid, hostOf } from '@/lib/utils'
 import { urlKey } from '@/lib/meta'
-import { openExternal } from '@/composables/openLink'
+import { openInApp } from '@/composables/openLink'
 import { useToast } from '@/composables/useToast'
 
 const STORAGE_KEY = 'gituby:v1'
@@ -492,7 +492,7 @@ function reorderCollection(id: string, to: number) {
 }
 
 async function openLink(link: LinkItem) {
-  const ok = await openExternal(link.url)
+  const ok = await openInApp(link.url, link.title)
   if (ok) {
     links.value = links.value.map((l) => (l.id === link.id ? { ...l, openedAt: Date.now() } : l))
   }

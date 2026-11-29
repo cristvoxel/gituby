@@ -8,7 +8,7 @@ import TagOverflow from './TagOverflow.vue'
 import { resolveCover, UNSORTED_COLOR } from '@/lib/art'
 import { useLibrary } from '@/stores/library'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { copyText } from '@/composables/openLink'
+import { copyText, openExternal } from '@/composables/openLink'
 import { useToast } from '@/composables/useToast'
 import { openEdit } from '@/stores/ui'
 import { useSync } from '@/composables/useSync'
@@ -189,7 +189,8 @@ function onContext(e: MouseEvent) {
   if (props.preview) return
   const l = props.link
   menu.show(e, [
-    { label: 'Abrir enlace', icon: 'external', onSelect: open },
+    { label: 'Abrir en Gituby', icon: 'external', onSelect: open },
+    { label: 'Abrir en el navegador', icon: 'external', onSelect: () => void openExternal(l.url) },
     { label: 'Copiar enlace', icon: 'copy', onSelect: copyLink },
     { separator: true },
     { label: l.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos', icon: 'star', onSelect: () => lib.toggleFavorite(l.id) },
